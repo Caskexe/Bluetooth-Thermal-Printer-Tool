@@ -4,6 +4,9 @@ A single-file HTML tool for printing text and images to cheap Bluetooth Low Ener
 
 It was written for a Vtronix RX-YST-MTP32 mini printer (advertises as `YHK-6707`) that Windows could see but would not pair with, and that printed blank lines when sent ordinary ESC/POS text. It talks to the printer over Web Bluetooth and sends everything as raster graphics, which is the one path that printer handles properly.
 
+<img width="984" height="1193" alt="ThermalPrinterTool" src="https://github.com/user-attachments/assets/eec135ec-f045-4da4-af53-56a4dccd3ec4" />
+
+
 ## Contents
 
 - [Requirements](#requirements)

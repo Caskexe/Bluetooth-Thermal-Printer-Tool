@@ -364,7 +364,7 @@ ABCDEFGHIJKLMNOPQRSTUVWXYZ</textarea
 		</main>
 
 		<footer>
-			<p style="text-align: center">Version 1.0.1 | A tool by a tool: <a href="https://github.com/caskexe/">CASK.exe</a></p>
+			<p style="text-align: center">Version 1.0.2 | A tool by a tool: <a href="https://github.com/caskexe/">CASK.exe</a></p>
 		</footer>
 
 		<script>
@@ -777,7 +777,8 @@ ABCDEFGHIJKLMNOPQRSTUVWXYZ</textarea
 					octx.fillStyle = "#FFFFFF";
 					octx.fillRect(0, 0, w, len);
 					octx.imageSmoothingEnabled = false;
-					if (dir === "cw") {
+					// The strip leaves the printer end first, so the rotation is reversed to read correctly once torn off
+					if (dir === "ccw") {
 						const tx = al === 0 ? bw : al === 1 ? (w + bw) / 2 : w;
 						octx.translate(Math.round(tx), 0);
 						octx.rotate(Math.PI / 2);

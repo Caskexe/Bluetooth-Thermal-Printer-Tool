@@ -1,5 +1,9 @@
 # Changelog
 
+## Version 1.0.2
+
+- Reversed the rotated text direction. Rotated text now reads the other way on the printed strip, so Rotated 90° clockwise and Rotated 90° anticlockwise print as the opposite of 1.0.1.
+
 ## Version 1.0.1
 
 - Added rotated text. A new Direction dropdown offers Horizontal, Rotated 90° clockwise and Rotated 90° anticlockwise.

@@ -28,7 +28,7 @@ It was written for a Vtronix RX-YST-MTP32 mini printer (advertises as `YHK-6707`
 
 - Switch the printer on and make sure no phone is connected to it. These printers accept one connection at a time.
 - If Windows lists the printer under Bluetooth & other devices after a failed pairing attempt, remove it. Pairing is not needed and can get in the way.
-- Open `Thermal Printer Tool.html` in Edge or Chrome.
+- Open `Source/Thermal Printer Tool.html` in Edge or Chrome.
 - Click **Connect** and choose your printer from the browser's list.
 - Click **Print test line**.
 
@@ -39,10 +39,11 @@ If the test line prints, you are done. Type something into the text box or load 
 **Text**
 
 - Alignment: left, centre or right.
-- Size: normal, double or triple.
+- Size: tiny (12 px), small (18 px), normal (24 px), double or triple.
+- Direction: horizontal, rotated 90° clockwise or rotated 90° anticlockwise.
 - Bold.
 - Font: Cascadia Mono, Courier New, Segoe UI or Arial.
-- Word wrap, with over-long words broken by character.
+- Word wrap for horizontal text, with over-long words broken by character.
 - Adjustable paper feed after printing.
 - An optional switch to the printer's own ESC/POS text mode, for printers that handle it.
 
@@ -98,7 +99,7 @@ Across sessions, the tool asks the browser for any printer it was previously giv
 python -m http.server 8080
 ```
 
-Then open `http://localhost:8080/Thermal%20Printer%20Tool.html`.
+Then open `http://localhost:8080/Thermal%20Printer%20Tool.html`. Run the command from inside the `Source` folder.
 
 Even when the printer is remembered, the browser still needs a click to start the connection. It will not connect on its own.
 
@@ -150,6 +151,8 @@ Not tested: other printers, other operating systems, Chrome on macOS or Linux, A
 - **No barcodes or QR codes.** Only bitmaps are sent. Generate a code as an image and print it as one.
 - **Speed.** Everything travels as image data over a slow Bluetooth link. A long text job or a tall image can take many seconds at the default settings.
 - **Black and white only.** One bit per pixel. Photographs depend on dithering to look acceptable.
+- **Rotated text does not wrap.** Horizontal text wraps to the paper width, but rotated text only breaks where you press Enter, because its line length runs along the roll. A very long line produces a very long strip of paper. Alignment places the whole rotated block across the paper (left, centre or right), and lines inside the block start together. If the block is wider than the paper, the extra lines are cut off and the log says so.
+- **Tiny and small are bitmap sizes.** In the printer's built-in text mode they fall back to its smaller font if it has one, and otherwise print at normal size.
 - **No page layout.** Text is a single block with one font, size and alignment per print. There is no mixed formatting within a job.
 - **Native text mode is ASCII only.** Accents are stripped and anything else becomes `?`. The default bitmap mode does not have this restriction.
 - **One printer at a time.** The printer itself usually allows a single connection, so close any phone app that is holding it.
@@ -184,7 +187,7 @@ Adjust Darkness cut-off for images. For text, switch to a bolder font or tick Bo
 
 ## Files
 
-- `Thermal Printer Tool.html`: the whole application, with styles and script inline
+- `Source/Thermal Printer Tool.html`: the whole application, with styles and script inline
 - `README.md`: this document
 
 ## Support My Work

@@ -1,736 +1,622 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en-AU">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>Bluetooth Thermal Printer Tool</title>
-		<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231D1D1B'/%3E%3Crect x='18' y='8' width='28' height='18' fill='%23F7F5EF'/%3E%3Crect x='10' y='24' width='44' height='22' rx='4' fill='%239C3B1B'/%3E%3Crect x='16' y='38' width='32' height='18' fill='%23F7F5EF'/%3E%3Crect x='21' y='44' width='22' height='2' fill='%231D1D1B'/%3E%3Crect x='21' y='49' width='14' height='2' fill='%231D1D1B'/%3E%3C/svg%3E" />
-		<style>
-			:root {
-				--bg: #ece8df;
-				--panel: #f7f5ef;
-				--ink: #1d1d1b;
-				--muted: #6b675c;
-				--rule: #cfc9ba;
-				--accent: #9c3b1b;
-				--ok: #2f6b3a;
-			}
-			* {
-				box-sizing: border-box;
-			}
-			html {
-				tab-size: 4;
-			}
-			body {
-				margin: 0;
-				background: var(--bg);
-				color: var(--ink);
-				font:
-					16px/1.45 "Segoe UI",
-					Roboto,
-					sans-serif;
-			}
-			header {
-				display: flex;
-				align-items: center;
-				justify-content: space-between;
-				gap: 16px;
-				padding: 18px 28px;
-				border-bottom: 1px solid var(--rule);
-			}
-			h1 {
-				margin: 0;
-				font-size: 19px;
-				font-weight: 600;
-				letter-spacing: 0.01em;
-			}
-			#status {
-				font-size: 14px;
-				padding: 4px 12px;
-				border: 1px solid var(--rule);
-				background: var(--panel);
-				color: var(--muted);
-			}
-			#status.on {
-				color: var(--ok);
-				border-color: var(--ok);
-			}
-			main {
-				max-width: 980px;
-				margin: 0 auto;
-				padding: 24px 28px 48px;
-				display: grid;
-				grid-template-columns: 1fr 1fr;
-				gap: 20px;
-			}
-			section {
-				background: var(--panel);
-				border: 1px solid var(--rule);
-				padding: 18px 20px 20px;
-			}
-			section.wide {
-				grid-column: 1 / -1;
-			}
-			h2 {
-				margin: 0 0 12px;
-				font-size: 13px;
-				font-weight: 600;
-				text-transform: uppercase;
-				letter-spacing: 0.09em;
-				color: var(--muted);
-			}
-			label {
-				display: block;
-				font-size: 14px;
-				color: var(--muted);
-				margin: 10px 0 3px;
-			}
-			label.inline {
-				display: flex;
-				align-items: center;
-				gap: 8px;
-				margin: 10px 0 0;
-				color: var(--ink);
-			}
-			input[type="text"],
-			input[type="number"],
-			select,
-			textarea {
-				width: 100%;
-				font: inherit;
-				color: var(--ink);
-				background: #ffffff;
-				border: 1px solid var(--rule);
-				padding: 6px 8px;
-			}
-			textarea {
-				min-height: 150px;
-				resize: vertical;
-				font-family: "Cascadia Mono", monospace;
-				font-size: 15px;
-				tab-size: 4;
-			}
-			.row {
-				display: grid;
-				grid-template-columns: 1fr 1fr;
-				gap: 12px;
-			}
-			.row3 {
-				display: grid;
-				grid-template-columns: 1fr 1fr 1fr;
-				gap: 12px;
-			}
-			button {
-				font: inherit;
-				font-weight: 600;
-				color: #ffffff;
-				background: var(--ink);
-				border: 1px solid var(--ink);
-				padding: 7px 16px;
-				cursor: pointer;
-			}
-			button:hover:not(:disabled) {
-				background: var(--accent);
-				border-color: var(--accent);
-			}
-			button:disabled {
-				opacity: 0.4;
-				cursor: default;
-			}
-			button.plain {
-				color: var(--ink);
-				background: transparent;
-				border-color: var(--rule);
-			}
-			button.plain:hover:not(:disabled) {
-				color: var(--ink);
-				background: #ffffff;
-				border-color: var(--ink);
-			}
-			.actions {
-				display: flex;
-				gap: 10px;
-				margin-top: 14px;
-				flex-wrap: wrap;
-			}
-			details {
-				margin-top: 12px;
-				font-size: 14px;
-			}
-			summary {
-				cursor: pointer;
-				color: var(--muted);
-			}
-			.hint {
-				font-size: 14px;
-				color: var(--muted);
-				margin: 8px 0 0;
-			}
-			#preview-wrap {
-				margin-top: 12px;
-				background: #ffffff;
-				border: 1px solid var(--rule);
-				padding: 10px;
-				text-align: center;
-				max-height: 360px;
-				overflow: auto;
-			}
-			#preview {
-				image-rendering: pixelated;
-				max-width: 100%;
-			}
-			#log {
-				margin: 0;
-				height: 170px;
-				overflow: auto;
-				background: #1d1d1b;
-				color: #d8d3c4;
-				font:
-					14px/1.5 "Cascadia Mono",
-					monospace;
-				padding: 10px 12px;
-				white-space: pre-wrap;
-			}
-			::-webkit-scrollbar {
-				width: 12px;
-				height: 12px;
-			}
-			::-webkit-scrollbar-track {
-				background: var(--bg);
-			}
-			::-webkit-scrollbar-thumb {
-				background: var(--accent);
-				border: 2px solid var(--bg);
-			}
-			::-webkit-scrollbar-thumb:hover {
-				background: var(--ink);
-			}
-			footer {
-				max-width: 980px;
-				margin: 0 auto;
-				padding: 0 28px 28px;
-				font-size: 15px;
-				color: var(--muted);
-			}
-			footer p {
-				margin: 0;
-			}
-			footer a {
-				color: var(--accent);
-				font-weight: 600;
-			}
-			@media (max-width: 760px) {
-				main {
-					grid-template-columns: 1fr;
-					padding: 16px;
-				}
-			}
-		</style>
-	</head>
-	<body>
-		<header>
-			<h1>Thermal Printer Tool</h1>
-			<div id="status">Not connected</div>
-		</header>
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Thermal Printer Tool</title>
+	<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%231D1D1B'/%3E%3Crect x='18' y='8' width='28' height='18' fill='%23F7F5EF'/%3E%3Crect x='10' y='24' width='44' height='22' rx='4' fill='%239C3B1B'/%3E%3Crect x='16' y='38' width='32' height='18' fill='%23F7F5EF'/%3E%3Crect x='21' y='44' width='22' height='2' fill='%231D1D1B'/%3E%3Crect x='21' y='49' width='14' height='2' fill='%231D1D1B'/%3E%3C/svg%3E">
+	<style>
+		:root {
+			--bg: #ECE8DF;
+			--panel: #F7F5EF;
+			--ink: #1D1D1B;
+			--muted: #6B675C;
+			--rule: #CFC9BA;
+			--accent: #9C3B1B;
+			--ok: #2F6B3A;
+		}
+		* { box-sizing: border-box; }
+		html { tab-size: 4; }
+		body {
+			margin: 0;
+			background: var(--bg);
+			color: var(--ink);
+			font: 16px/1.45 "Segoe UI", Roboto, sans-serif;
+		}
+		header {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 16px;
+			padding: 18px 28px;
+			border-bottom: 1px solid var(--rule);
+		}
+		h1 { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: 0.01em; }
+		#status {
+			font-size: 14px;
+			padding: 4px 12px;
+			border: 1px solid var(--rule);
+			background: var(--panel);
+			color: var(--muted);
+		}
+		#status.on { color: var(--ok); border-color: var(--ok); }
+		main {
+			max-width: 980px;
+			margin: 0 auto;
+			padding: 24px 28px 48px;
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 20px;
+		}
+		section {
+			background: var(--panel);
+			border: 1px solid var(--rule);
+			padding: 18px 20px 20px;
+		}
+		section.wide { grid-column: 1 / -1; }
+		h2 {
+			margin: 0 0 12px;
+			font-size: 13px;
+			font-weight: 600;
+			text-transform: uppercase;
+			letter-spacing: 0.09em;
+			color: var(--muted);
+		}
+		label { display: block; font-size: 14px; color: var(--muted); margin: 10px 0 3px; }
+		label.inline { display: flex; align-items: center; gap: 8px; margin: 10px 0 0; color: var(--ink); }
+		input[type=text], input[type=number], select, textarea {
+			width: 100%;
+			font: inherit;
+			color: var(--ink);
+			background: #FFFFFF;
+			border: 1px solid var(--rule);
+			padding: 6px 8px;
+		}
+		textarea {
+			min-height: 150px;
+			resize: vertical;
+			font-family: "Cascadia Mono", monospace;
+			font-size: 15px;
+			tab-size: 4;
+		}
+		.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+		.row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+		button {
+			font: inherit;
+			font-weight: 600;
+			color: #FFFFFF;
+			background: var(--ink);
+			border: 1px solid var(--ink);
+			padding: 7px 16px;
+			cursor: pointer;
+		}
+		button:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); }
+		button:disabled { opacity: 0.4; cursor: default; }
+		button.plain { color: var(--ink); background: transparent; border-color: var(--rule); }
+		button.plain:hover:not(:disabled) { color: var(--ink); background: #FFFFFF; border-color: var(--ink); }
+		.actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+		details { margin-top: 12px; font-size: 14px; }
+		summary { cursor: pointer; color: var(--muted); }
+		.hint { font-size: 14px; color: var(--muted); margin: 8px 0 0; }
+		#preview-wrap {
+			margin-top: 12px;
+			background: #FFFFFF;
+			border: 1px solid var(--rule);
+			padding: 10px;
+			text-align: center;
+			max-height: 360px;
+			overflow: auto;
+		}
+		#preview { image-rendering: pixelated; max-width: 100%; }
+		#log {
+			margin: 0;
+			height: 170px;
+			overflow: auto;
+			background: #1D1D1B;
+			color: #D8D3C4;
+			font: 14px/1.5 "Cascadia Mono", monospace;
+			padding: 10px 12px;
+			white-space: pre-wrap;
+		}
+		footer {
+			max-width: 980px;
+			margin: 0 auto;
+			padding: 0 28px 28px;
+			font-size: 15px;
+			color: var(--muted);
+		}
+		footer p { margin: 0; }
+		footer a { color: var(--accent); font-weight: 600; }
+		@media (max-width: 760px) {
+			main { grid-template-columns: 1fr; padding: 16px; }
+		}
+	</style>
+</head>
+<body>
+	<header>
+		<h1>Thermal Printer Tool</h1>
+		<div id="status">Not connected</div>
+	</header>
 
-		<main>
-			<section>
-				<h2>Connection</h2>
-				<div class="actions" style="margin-top: 0">
-					<button id="btnConnect">Connect</button>
-					<button id="btnDisconnect" class="plain" disabled>Disconnect</button>
-					<button id="btnForget" class="plain">Choose another printer</button>
+	<main>
+		<section>
+			<h2>Connection</h2>
+			<div class="actions" style="margin-top:0">
+				<button id="btnConnect">Connect</button>
+				<button id="btnDisconnect" class="plain" disabled>Disconnect</button>
+				<button id="btnForget" class="plain">Choose another printer</button>
+			</div>
+			<label for="charSel">Write characteristic</label>
+			<select id="charSel" disabled></select>
+			<p class="hint">Choose the printer from the list that appears. No Windows pairing is needed. Use Edge or Chrome.</p>
+			<details>
+				<summary>Manual service and characteristic</summary>
+				<label for="manSvc">Service UUID (set before connecting)</label>
+				<input type="text" id="manSvc" placeholder="e.g. ff00 or a full 128-bit UUID">
+				<label for="manChr">Characteristic UUID</label>
+				<input type="text" id="manChr" placeholder="e.g. ff02">
+				<p class="hint">Only needed if the log reports no writable characteristic. A BLE scanner app such as nRF Connect will show the printer's UUIDs.</p>
+			</details>
+		</section>
+
+		<section>
+			<h2>Transfer settings</h2>
+			<div class="row">
+				<div>
+					<label for="chunkSize">Bytes per write</label>
+					<input type="number" id="chunkSize" value="20" min="1" max="512">
 				</div>
-				<label for="charSel">Write characteristic</label>
-				<select id="charSel" disabled></select>
-				<p class="hint">Choose the printer from the list that appears. No Windows pairing is needed. Use Edge or Chrome.</p>
-				<details>
-					<summary>Manual service and characteristic</summary>
-					<label for="manSvc">Service UUID (set before connecting)</label>
-					<input type="text" id="manSvc" placeholder="e.g. ff00 or a full 128-bit UUID" />
-					<label for="manChr">Characteristic UUID</label>
-					<input type="text" id="manChr" placeholder="e.g. ff02" />
-					<p class="hint">Only needed if the log reports no writable characteristic. A BLE scanner app such as nRF Connect will show the printer's UUIDs.</p>
-				</details>
-			</section>
-
-			<section>
-				<h2>Transfer settings</h2>
-				<div class="row">
-					<div>
-						<label for="chunkSize">Bytes per write</label>
-						<input type="number" id="chunkSize" value="20" min="1" max="512" />
-					</div>
-					<div>
-						<label for="chunkDelay">Delay between writes (ms)</label>
-						<input type="number" id="chunkDelay" value="10" min="0" max="500" />
-					</div>
+				<div>
+					<label for="chunkDelay">Delay between writes (ms)</label>
+					<input type="number" id="chunkDelay" value="10" min="0" max="500">
 				</div>
-				<label for="writeMode">Write mode</label>
-				<select id="writeMode">
-					<option value="auto">Automatic</option>
-					<option value="resp">With response</option>
-					<option value="noresp">Without response</option>
-				</select>
-				<p class="hint">Start at 20 bytes. Once printing works, raise it (100 to 180) and lower the delay for faster images. If output turns to garbage, go back down.</p>
-			</section>
+			</div>
+			<label for="writeMode">Write mode</label>
+			<select id="writeMode">
+				<option value="auto">Automatic</option>
+				<option value="resp">With response</option>
+				<option value="noresp">Without response</option>
+			</select>
+			<p class="hint">Start at 20 bytes. Once printing works, raise it (100 to 180) and lower the delay for faster images. If output turns to garbage, go back down.</p>
+		</section>
 
-			<section>
-				<h2>Text</h2>
-				<label for="txt">Content</label>
-				<textarea id="txt">
-Hello from Windows
+		<section>
+			<h2>Text</h2>
+			<label for="txt">Content</label>
+			<textarea id="txt">Hello from Windows
 Thermal printer test
 
 1234567890
-ABCDEFGHIJKLMNOPQRSTUVWXYZ</textarea
-				>
-				<div class="row3">
-					<div>
-						<label for="align">Alignment</label>
-						<select id="align">
-							<option value="0">Left</option>
-							<option value="1">Centre</option>
-							<option value="2">Right</option>
-						</select>
-					</div>
-					<div>
-						<label for="scale">Size</label>
-						<select id="scale">
-							<option value="1">Normal</option>
-							<option value="2">Double</option>
-							<option value="3">Triple</option>
-						</select>
-					</div>
-					<div>
-						<label for="feed">Paper feed after (mm)</label>
-						<input type="number" id="feed" value="20" min="0" max="60" />
-					</div>
+ABCDEFGHIJKLMNOPQRSTUVWXYZ</textarea>
+			<div class="row3">
+				<div>
+					<label for="align">Alignment</label>
+					<select id="align">
+						<option value="0">Left</option>
+						<option value="1">Centre</option>
+						<option value="2">Right</option>
+					</select>
 				</div>
-				<div class="row">
-					<div>
-						<label for="font">Font</label>
-						<select id="font">
-							<option value="Cascadia Mono, monospace">Cascadia Mono</option>
-							<option value="Courier New, monospace">Courier New</option>
-							<option value="Segoe UI, sans-serif">Segoe UI</option>
-							<option value="Arial, sans-serif">Arial</option>
-						</select>
-					</div>
-					<div>
-						<label class="inline" style="margin-top: 30px"><input type="checkbox" id="bold" /> Bold</label>
-					</div>
+				<div>
+					<label for="scale">Size</label>
+					<select id="scale">
+						<option value="0.5">Tiny</option>
+						<option value="0.75">Small</option>
+						<option value="1" selected>Normal</option>
+						<option value="2">Double</option>
+						<option value="3">Triple</option>
+					</select>
 				</div>
-				<label class="inline"><input type="checkbox" id="native" /> Use the printer's built-in text mode instead (ESC/POS)</label>
-				<div class="actions">
-					<button id="btnText" disabled>Print text</button>
-					<button id="btnTest" class="plain" disabled>Print test line</button>
+				<div>
+					<label for="feed">Paper feed after (mm)</label>
+					<input type="number" id="feed" value="20" min="0" max="60">
 				</div>
-			</section>
-
-			<section>
-				<h2>Image</h2>
-				<label for="file">Image file</label>
-				<input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/bmp" />
-				<div class="row3">
-					<div>
-						<label for="paper">Print width</label>
-						<select id="paper">
-							<option value="384">384 dots (57-58 mm paper)</option>
-							<option value="576">576 dots (80 mm)</option>
-							<option value="256">256 dots (narrow)</option>
-						</select>
-					</div>
-					<div>
-						<label for="dither">Method</label>
-						<select id="dither">
-							<option value="fs">Dithered</option>
-							<option value="th">Threshold</option>
-						</select>
-					</div>
-					<div>
-						<label for="thr">Darkness cut-off</label>
-						<input type="range" id="thr" min="40" max="220" value="128" />
-					</div>
+			</div>
+			<div class="row">
+				<div>
+					<label for="font">Font</label>
+					<select id="font">
+						<option value="Cascadia Mono, monospace">Cascadia Mono</option>
+						<option value="Courier New, monospace">Courier New</option>
+						<option value="Segoe UI, sans-serif">Segoe UI</option>
+						<option value="Arial, sans-serif">Arial</option>
+					</select>
 				</div>
-				<div id="preview-wrap"><canvas id="preview" width="1" height="1"></canvas></div>
-				<div class="actions">
-					<button id="btnImage" disabled>Print image</button>
+				<div>
+					<label for="dir">Direction</label>
+					<select id="dir">
+						<option value="h">Horizontal</option>
+						<option value="cw">Rotated 90° clockwise</option>
+						<option value="ccw">Rotated 90° anticlockwise</option>
+					</select>
 				</div>
-			</section>
+			</div>
+			<label class="inline"><input type="checkbox" id="bold"> Bold</label>
+			<label class="inline"><input type="checkbox" id="native"> Use the printer's built-in text mode instead (ESC/POS)</label>
+			<div class="actions">
+				<button id="btnText" disabled>Print text</button>
+				<button id="btnTest" class="plain" disabled>Print test line</button>
+			</div>
+		</section>
 
-			<section class="wide">
-				<h2>Log</h2>
-				<pre id="log"></pre>
-				<div class="actions">
-					<button id="btnCopy" class="plain">Copy log</button>
-					<button id="btnClear" class="plain">Clear log</button>
+		<section>
+			<h2>Image</h2>
+			<label for="file">Image file</label>
+			<input type="file" id="file" accept="image/png,image/jpeg,image/gif,image/bmp">
+			<div class="row3">
+				<div>
+					<label for="paper">Print width</label>
+					<select id="paper">
+						<option value="384">384 dots (57-58 mm paper)</option>
+						<option value="576">576 dots (80 mm)</option>
+						<option value="256">256 dots (narrow)</option>
+					</select>
 				</div>
-			</section>
-		</main>
+				<div>
+					<label for="dither">Method</label>
+					<select id="dither">
+						<option value="fs">Dithered</option>
+						<option value="th">Threshold</option>
+					</select>
+				</div>
+				<div>
+					<label for="thr">Darkness cut-off</label>
+					<input type="range" id="thr" min="40" max="220" value="128">
+				</div>
+			</div>
+			<div id="preview-wrap"><canvas id="preview" width="1" height="1"></canvas></div>
+			<div class="actions">
+				<button id="btnImage" disabled>Print image</button>
+			</div>
+		</section>
 
-		<footer>
-			<p style="text-align: center">A tool by a tool: <a href="https://github.com/caskexe/">CASK.exe</a></p>
-		</footer>
+		<section class="wide">
+			<h2>Log</h2>
+			<pre id="log"></pre>
+			<div class="actions">
+				<button id="btnCopy" class="plain">Copy log</button>
+				<button id="btnClear" class="plain">Clear log</button>
+			</div>
+		</section>
+	</main>
 
-		<script>
-			const $ = (id) => document.getElementById(id);
-			const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+	<footer>
+		<p style="text-align: center;">A tool by a tool: <a href="https://github.com/caskexe/">CASK.exe</a></p>
+	</footer>
 
-			// Common service and characteristic pairs used by cheap BLE printers
-			const KNOWN = [
-				["000018f0-0000-1000-8000-00805f9b34fb", "00002af1-0000-1000-8000-00805f9b34fb"],
-				["0000ff00-0000-1000-8000-00805f9b34fb", "0000ff02-0000-1000-8000-00805f9b34fb"],
-				["0000ffe0-0000-1000-8000-00805f9b34fb", "0000ffe1-0000-1000-8000-00805f9b34fb"],
-				["49535343-fe7d-4ae5-8fa9-9fafd205e455", "49535343-8841-43f4-a8d4-ecbe34729bb3"],
-				["e7810a71-73ae-499d-8c15-faa9aef0c3f2", "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f"],
-				["0000ae30-0000-1000-8000-00805f9b34fb", "0000ae01-0000-1000-8000-00805f9b34fb"],
-				["0000fee7-0000-1000-8000-00805f9b34fb", "0000fec7-0000-1000-8000-00805f9b34fb"],
-			];
-			const GENERIC = ["00001800", "00001801"];
+	<script>
+		const $ = id => document.getElementById(id);
+		const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-			let device = null;
-			let target = null;
-			let writables = [];
-			let busy = false;
-			let img = null;
-			let mono = null;
+		// Common service and characteristic pairs used by cheap BLE printers
+		const KNOWN = [
+			['000018f0-0000-1000-8000-00805f9b34fb', '00002af1-0000-1000-8000-00805f9b34fb'],
+			['0000ff00-0000-1000-8000-00805f9b34fb', '0000ff02-0000-1000-8000-00805f9b34fb'],
+			['0000ffe0-0000-1000-8000-00805f9b34fb', '0000ffe1-0000-1000-8000-00805f9b34fb'],
+			['49535343-fe7d-4ae5-8fa9-9fafd205e455', '49535343-8841-43f4-a8d4-ecbe34729bb3'],
+			['e7810a71-73ae-499d-8c15-faa9aef0c3f2', 'bef8d6c9-9c21-4c9e-b632-bd58c1009f9f'],
+			['0000ae30-0000-1000-8000-00805f9b34fb', '0000ae01-0000-1000-8000-00805f9b34fb'],
+			['0000fee7-0000-1000-8000-00805f9b34fb', '0000fec7-0000-1000-8000-00805f9b34fb']
+		];
+		const GENERIC = ['00001800', '00001801'];
 
-			// Logging
-			function log(msg) {
-				const t = new Date().toLocaleTimeString("en-AU", { hour12: false });
-				$("log").textContent += "[" + t + "] " + msg + "\n";
-				$("log").scrollTop = $("log").scrollHeight;
+		let device = null;
+		let target = null;
+		let writables = [];
+		let busy = false;
+		let img = null;
+		let mono = null;
+
+		// Logging
+		function log(msg) {
+			const t = new Date().toLocaleTimeString('en-AU', { hour12: false });
+			$('log').textContent += '[' + t + '] ' + msg + '\n';
+			$('log').scrollTop = $('log').scrollHeight;
+		}
+
+		// Expand a short UUID such as ff00 into its 128-bit form
+		function fullUuid(s) {
+			s = s.trim().toLowerCase();
+			if (/^[0-9a-f]{4}$/.test(s)) return '0000' + s + '-0000-1000-8000-00805f9b34fb';
+			if (/^[0-9a-f]{8}$/.test(s)) return s + '-0000-1000-8000-00805f9b34fb';
+			return s;
+		}
+
+		function setStatus(text, on) {
+			$('status').textContent = text;
+			$('status').className = on ? 'on' : '';
+		}
+
+		function setConnected(on) {
+			$('btnConnect').disabled = on;
+			$('btnConnect').textContent = device && !on ? 'Reconnect' : 'Connect';
+			$('btnDisconnect').disabled = !on;
+			$('charSel').disabled = !on;
+			$('btnText').disabled = !on;
+			$('btnTest').disabled = !on;
+			$('btnImage').disabled = !on || !mono;
+		}
+
+		// Connect and discover writable characteristics
+		async function connect() {
+			if (!navigator.bluetooth) {
+				log('Web Bluetooth is not available. Open this file in Microsoft Edge or Google Chrome.');
+				return;
 			}
+			try {
+				const services = KNOWN.map(k => k[0]);
+				const manSvc = $('manSvc').value.trim();
+				if (manSvc) services.push(fullUuid(manSvc));
 
-			// Expand a short UUID such as ff00 into its 128-bit form
-			function fullUuid(s) {
-				s = s.trim().toLowerCase();
-				if (/^[0-9a-f]{4}$/.test(s)) return "0000" + s + "-0000-1000-8000-00805f9b34fb";
-				if (/^[0-9a-f]{8}$/.test(s)) return s + "-0000-1000-8000-00805f9b34fb";
-				return s;
-			}
+				// Reuse the remembered printer if there is one, otherwise show the chooser
+				if (!device) {
+					device = await navigator.bluetooth.requestDevice({
+						acceptAllDevices: true,
+						optionalServices: services
+					});
+					log('Selected ' + (device.name || 'unnamed device'));
+					device.addEventListener('gattserverdisconnected', onDisconnected);
+				} else {
+					log('Reconnecting to ' + (device.name || 'remembered printer'));
+				}
 
-			function setStatus(text, on) {
-				$("status").textContent = text;
-				$("status").className = on ? "on" : "";
-			}
+				setStatus('Connecting...', false);
+				const server = await device.gatt.connect();
+				log('GATT connected');
 
-			function setConnected(on) {
-				$("btnConnect").disabled = on;
-				$("btnConnect").textContent = device && !on ? "Reconnect" : "Connect";
-				$("btnDisconnect").disabled = !on;
-				$("charSel").disabled = !on;
-				$("btnText").disabled = !on;
-				$("btnTest").disabled = !on;
-				$("btnImage").disabled = !on || !mono;
-			}
+				writables = [];
+				const found = await server.getPrimaryServices();
+				log('Services visible: ' + found.length);
+				for (const svc of found) {
+					log('  service ' + svc.uuid);
+					let chars = [];
+					try { chars = await svc.getCharacteristics(); } catch (e) { log('    could not read characteristics'); }
+					for (const c of chars) {
+						const p = c.properties;
+						const flags = ['read', 'write', 'writeWithoutResponse', 'notify'].filter(f => p[f]).join(', ');
+						log('    char ' + c.uuid + ' [' + flags + ']');
+						if (p.write || p.writeWithoutResponse) writables.push({ svc: svc.uuid, chr: c });
+					}
+				}
 
-			// Connect and discover writable characteristics
-			async function connect() {
-				if (!navigator.bluetooth) {
-					log("Web Bluetooth is not available. Open this file in Microsoft Edge or Google Chrome.");
+				// Manual override
+				const manChr = $('manChr').value.trim();
+				if (manSvc && manChr) {
+					try {
+						const s = await server.getPrimaryService(fullUuid(manSvc));
+						const c = await s.getCharacteristic(fullUuid(manChr));
+						writables.unshift({ svc: s.uuid, chr: c });
+						log('Manual characteristic added');
+					} catch (e) { log('Manual characteristic failed: ' + e.message); }
+				}
+
+				if (!writables.length) {
+					log('No writable characteristic found. Enter the printer service and characteristic UUIDs under Manual, then reconnect.');
+					setStatus('No writable characteristic', false);
+					try { device.gatt.disconnect(); } catch (e) {}
+					setConnected(false);
 					return;
 				}
-				try {
-					const services = KNOWN.map((k) => k[0]);
-					const manSvc = $("manSvc").value.trim();
-					if (manSvc) services.push(fullUuid(manSvc));
 
-					// Reuse the remembered printer if there is one, otherwise show the chooser
-					if (!device) {
-						device = await navigator.bluetooth.requestDevice({
-							acceptAllDevices: true,
-							optionalServices: services,
-						});
-						log("Selected " + (device.name || "unnamed device"));
-						device.addEventListener("gattserverdisconnected", onDisconnected);
-					} else {
-						log("Reconnecting to " + (device.name || "remembered printer"));
-					}
-
-					setStatus("Connecting...", false);
-					const server = await device.gatt.connect();
-					log("GATT connected");
-
-					writables = [];
-					const found = await server.getPrimaryServices();
-					log("Services visible: " + found.length);
-					for (const svc of found) {
-						log("  service " + svc.uuid);
-						let chars = [];
-						try {
-							chars = await svc.getCharacteristics();
-						} catch (e) {
-							log("    could not read characteristics");
-						}
-						for (const c of chars) {
-							const p = c.properties;
-							const flags = ["read", "write", "writeWithoutResponse", "notify"].filter((f) => p[f]).join(", ");
-							log("    char " + c.uuid + " [" + flags + "]");
-							if (p.write || p.writeWithoutResponse) writables.push({ svc: svc.uuid, chr: c });
-						}
-					}
-
-					// Manual override
-					const manChr = $("manChr").value.trim();
-					if (manSvc && manChr) {
-						try {
-							const s = await server.getPrimaryService(fullUuid(manSvc));
-							const c = await s.getCharacteristic(fullUuid(manChr));
-							writables.unshift({ svc: s.uuid, chr: c });
-							log("Manual characteristic added");
-						} catch (e) {
-							log("Manual characteristic failed: " + e.message);
-						}
-					}
-
-					if (!writables.length) {
-						log("No writable characteristic found. Enter the printer service and characteristic UUIDs under Manual, then reconnect.");
-						setStatus("No writable characteristic", false);
-						try {
-							device.gatt.disconnect();
-						} catch (e) {}
-						setConnected(false);
-						return;
-					}
-
-					// Fill the selector and preselect a known pair or the first non-generic one
-					$("charSel").innerHTML = "";
-					let pick = 0;
-					writables.forEach((w, i) => {
-						const o = document.createElement("option");
-						o.value = i;
-						o.textContent = w.chr.uuid.slice(0, 8) + "  (service " + w.svc.slice(0, 8) + ")";
-						$("charSel").appendChild(o);
-					});
-					const known = writables.findIndex((w) => KNOWN.some((k) => k[0] === w.svc && k[1] === w.chr.uuid));
-					if (known >= 0) pick = known;
-					else {
-						const ng = writables.findIndex((w) => !GENERIC.includes(w.svc.slice(0, 8)));
-						if (ng >= 0) pick = ng;
-					}
-					$("charSel").value = pick;
-					target = writables[pick].chr;
-					log("Using " + target.uuid);
-
-					setStatus("Connected: " + (device.name || "printer"), true);
-					setConnected(true);
-				} catch (e) {
-					log("Connect failed: " + e.message);
-					setStatus("Not connected", false);
-					setConnected(false);
+				// Fill the selector and preselect a known pair or the first non-generic one
+				$('charSel').innerHTML = '';
+				let pick = 0;
+				writables.forEach((w, i) => {
+					const o = document.createElement('option');
+					o.value = i;
+					o.textContent = w.chr.uuid.slice(0, 8) + '  (service ' + w.svc.slice(0, 8) + ')';
+					$('charSel').appendChild(o);
+				});
+				const known = writables.findIndex(w => KNOWN.some(k => k[0] === w.svc && k[1] === w.chr.uuid));
+				if (known >= 0) pick = known;
+				else {
+					const ng = writables.findIndex(w => !GENERIC.includes(w.svc.slice(0, 8)));
+					if (ng >= 0) pick = ng;
 				}
-			}
+				$('charSel').value = pick;
+				target = writables[pick].chr;
+				log('Using ' + target.uuid);
 
-			function onDisconnected() {
-				log("Disconnected");
-				target = null;
-				setStatus("Not connected", false);
+				setStatus('Connected: ' + (device.name || 'printer'), true);
+				setConnected(true);
+			} catch (e) {
+				log('Connect failed: ' + e.message);
+				setStatus('Not connected', false);
 				setConnected(false);
 			}
+		}
 
-			function disconnect() {
-				if (device && device.gatt.connected) device.gatt.disconnect();
+		function onDisconnected() {
+			log('Disconnected');
+			target = null;
+			setStatus('Not connected', false);
+			setConnected(false);
+		}
+
+		function disconnect() {
+			if (device && device.gatt.connected) device.gatt.disconnect();
+		}
+
+		// Send bytes in chunks
+		async function send(bytes) {
+			if (!target) throw new Error('Not connected');
+			const size = Math.max(1, parseInt($('chunkSize').value, 10) || 20);
+			const wait = Math.max(0, parseInt($('chunkDelay').value, 10) || 0);
+			const mode = $('writeMode').value;
+			const p = target.properties;
+			const noResp = mode === 'noresp' || (mode === 'auto' && p.writeWithoutResponse);
+			for (let i = 0; i < bytes.length; i += size) {
+				const part = bytes.slice(i, i + size);
+				if (noResp && p.writeWithoutResponse) await target.writeValueWithoutResponse(part);
+				else await target.writeValue(part);
+				if (wait) await sleep(wait);
 			}
+		}
 
-			// Send bytes in chunks
-			async function send(bytes) {
-				if (!target) throw new Error("Not connected");
-				const size = Math.max(1, parseInt($("chunkSize").value, 10) || 20);
-				const wait = Math.max(0, parseInt($("chunkDelay").value, 10) || 0);
-				const mode = $("writeMode").value;
-				const p = target.properties;
-				const noResp = mode === "noresp" || (mode === "auto" && p.writeWithoutResponse);
-				for (let i = 0; i < bytes.length; i += size) {
-					const part = bytes.slice(i, i + size);
-					if (noResp && p.writeWithoutResponse) await target.writeValueWithoutResponse(part);
-					else await target.writeValue(part);
-					if (wait) await sleep(wait);
+		async function guarded(fn) {
+			if (busy) return;
+			busy = true;
+			try { await fn(); log('Done'); }
+			catch (e) { log('Print failed: ' + e.message); }
+			finally { busy = false; }
+		}
+
+		// Convert text to printable ASCII, stripping accents and mapping common punctuation
+		function textBytes(str) {
+			const map = {
+				'‘': "'", '’': "'", '“': '"', '”': '"',
+				'–': '-', '—': '-', '…': '...', ' ': ' '
+			};
+			str = str.replace(/[‘’“”–—… ]/g, c => map[c]);
+			str = str.normalize('NFD').replace(/[̀-ͯ]/g, '');
+			const out = [];
+			for (const ch of str) {
+				const c = ch.charCodeAt(0);
+				if (ch === '\n') out.push(10);
+				else if (ch === '\r') continue;
+				else if (ch === '\t') out.push(32, 32, 32, 32);
+				else if (c >= 32 && c < 127) out.push(c);
+				else out.push(63);
+			}
+			return out;
+		}
+
+		async function printTextNative(text) {
+			const sc = parseFloat($('scale').value);
+			const s = Math.max(1, Math.round(sc));
+			const size = ((s - 1) << 4) | (s - 1);
+			const feed = Math.min(60, Math.max(0, parseInt($('feed').value, 10) || 0));
+			const cmd = [0x1B, 0x40];
+			cmd.push(0x1B, 0x61, parseInt($('align').value, 10));
+			cmd.push(0x1B, 0x45, $('bold').checked ? 1 : 0);
+			cmd.push(0x1B, 0x4D, sc < 1 ? 1 : 0);
+			cmd.push(0x1D, 0x21, size);
+			cmd.push(...textBytes(text));
+			cmd.push(10);
+			cmd.push(0x1D, 0x21, 0, 0x1B, 0x4D, 0, 0x1B, 0x45, 0, 0x1B, 0x61, 0);
+			cmd.push(0x1B, 0x64, Math.ceil(feed / 3.75));
+			log('Sending ' + cmd.length + ' bytes of text');
+			await send(new Uint8Array(cmd));
+		}
+
+		// Load an image and render the one-bit preview
+		function loadImage(file) {
+			const url = URL.createObjectURL(file);
+			const im = new Image();
+			im.onload = () => { img = im; URL.revokeObjectURL(url); render(); };
+			im.onerror = () => log('Could not read that image');
+			im.src = url;
+		}
+
+		function render() {
+			if (!img) return;
+			const w = parseInt($('paper').value, 10);
+			const h = Math.max(1, Math.round(img.height * w / img.width));
+			const cv = $('preview');
+			cv.width = w;
+			cv.height = h;
+			const ctx = cv.getContext('2d', { willReadFrequently: true });
+			ctx.fillStyle = '#FFFFFF';
+			ctx.fillRect(0, 0, w, h);
+			ctx.drawImage(img, 0, 0, w, h);
+
+			const id = ctx.getImageData(0, 0, w, h);
+			const d = id.data;
+			const g = new Float32Array(w * h);
+			for (let i = 0; i < w * h; i++) {
+				g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+			}
+			const t = parseInt($('thr').value, 10);
+			const fs = $('dither').value === 'fs';
+			mono = new Uint8Array(w * h);
+
+			for (let y = 0; y < h; y++) {
+				for (let x = 0; x < w; x++) {
+					const i = y * w + x;
+					const old = g[i];
+					const nv = old < t ? 0 : 255;
+					mono[i] = nv === 0 ? 1 : 0;
+					if (fs) {
+						const err = old - nv;
+						if (x + 1 < w) g[i + 1] += err * 7 / 16;
+						if (y + 1 < h) {
+							if (x > 0) g[i + w - 1] += err * 3 / 16;
+							g[i + w] += err * 5 / 16;
+							if (x + 1 < w) g[i + w + 1] += err * 1 / 16;
+						}
+					}
+					const v = nv;
+					d[i * 4] = v; d[i * 4 + 1] = v; d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
 				}
 			}
+			ctx.putImageData(id, 0, 0);
+			$('btnImage').disabled = !target;
+			log('Image prepared at ' + w + ' by ' + h + ' dots');
+		}
 
-			async function guarded(fn) {
-				if (busy) return;
-				busy = true;
-				try {
-					await fn();
-					log("Done");
-				} catch (e) {
-					log("Print failed: " + e.message);
-				} finally {
-					busy = false;
-				}
-			}
+		// Send a one-bit bitmap using the raster command, in bands
+		async function printMono(mono, w, h, feed) {
+			const wb = Math.ceil(w / 8);
+			const band = 64;
 
-			// Convert text to printable ASCII, stripping accents and mapping common punctuation
-			function textBytes(str) {
-				const map = {
-					"‘": "'",
-					"’": "'",
-					"“": '"',
-					"”": '"',
-					"–": "-",
-					"—": "-",
-					"…": "...",
-					" ": " ",
-				};
-				str = str.replace(/[‘’“”–—… ]/g, (c) => map[c]);
-				str = str.normalize("NFD").replace(/[̀-ͯ]/g, "");
-				const out = [];
-				for (const ch of str) {
-					const c = ch.charCodeAt(0);
-					if (ch === "\n") out.push(10);
-					else if (ch === "\r") continue;
-					else if (ch === "\t") out.push(32, 32, 32, 32);
-					else if (c >= 32 && c < 127) out.push(c);
-					else out.push(63);
-				}
-				return out;
-			}
-
-			async function printTextNative(text) {
-				const s = parseInt($("scale").value, 10);
-				const size = ((s - 1) << 4) | (s - 1);
-				const feed = Math.min(60, Math.max(0, parseInt($("feed").value, 10) || 0));
-				const cmd = [0x1b, 0x40];
-				cmd.push(0x1b, 0x61, parseInt($("align").value, 10));
-				cmd.push(0x1b, 0x45, $("bold").checked ? 1 : 0);
-				cmd.push(0x1d, 0x21, size);
-				cmd.push(...textBytes(text));
-				cmd.push(10);
-				cmd.push(0x1d, 0x21, 0, 0x1b, 0x45, 0, 0x1b, 0x61, 0);
-				cmd.push(0x1b, 0x64, Math.ceil(feed / 3.75));
-				log("Sending " + cmd.length + " bytes of text");
-				await send(new Uint8Array(cmd));
-			}
-
-			// Load an image and render the one-bit preview
-			function loadImage(file) {
-				const url = URL.createObjectURL(file);
-				const im = new Image();
-				im.onload = () => {
-					img = im;
-					URL.revokeObjectURL(url);
-					render();
-				};
-				im.onerror = () => log("Could not read that image");
-				im.src = url;
-			}
-
-			function render() {
-				if (!img) return;
-				const w = parseInt($("paper").value, 10);
-				const h = Math.max(1, Math.round((img.height * w) / img.width));
-				const cv = $("preview");
-				cv.width = w;
-				cv.height = h;
-				const ctx = cv.getContext("2d", { willReadFrequently: true });
-				ctx.fillStyle = "#FFFFFF";
-				ctx.fillRect(0, 0, w, h);
-				ctx.drawImage(img, 0, 0, w, h);
-
-				const id = ctx.getImageData(0, 0, w, h);
-				const d = id.data;
-				const g = new Float32Array(w * h);
-				for (let i = 0; i < w * h; i++) {
-					g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
-				}
-				const t = parseInt($("thr").value, 10);
-				const fs = $("dither").value === "fs";
-				mono = new Uint8Array(w * h);
-
-				for (let y = 0; y < h; y++) {
+			await send(new Uint8Array([0x1B, 0x40]));
+			for (let y0 = 0; y0 < h; y0 += band) {
+				const rows = Math.min(band, h - y0);
+				const buf = new Uint8Array(8 + wb * rows);
+				buf.set([0x1D, 0x76, 0x30, 0x00, wb & 255, wb >> 8, rows & 255, rows >> 8], 0);
+				for (let r = 0; r < rows; r++) {
 					for (let x = 0; x < w; x++) {
-						const i = y * w + x;
-						const old = g[i];
-						const nv = old < t ? 0 : 255;
-						mono[i] = nv === 0 ? 1 : 0;
-						if (fs) {
-							const err = old - nv;
-							if (x + 1 < w) g[i + 1] += (err * 7) / 16;
-							if (y + 1 < h) {
-								if (x > 0) g[i + w - 1] += (err * 3) / 16;
-								g[i + w] += (err * 5) / 16;
-								if (x + 1 < w) g[i + w + 1] += (err * 1) / 16;
-							}
-						}
-						const v = nv;
-						d[i * 4] = v;
-						d[i * 4 + 1] = v;
-						d[i * 4 + 2] = v;
-						d[i * 4 + 3] = 255;
+						if (mono[(y0 + r) * w + x]) buf[8 + r * wb + (x >> 3)] |= 0x80 >> (x & 7);
 					}
 				}
-				ctx.putImageData(id, 0, 0);
-				$("btnImage").disabled = !target;
-				log("Image prepared at " + w + " by " + h + " dots");
+				await send(buf);
+				log('Sent rows ' + y0 + ' to ' + (y0 + rows));
 			}
-
-			// Send a one-bit bitmap using the raster command, in bands
-			async function printMono(mono, w, h, feed) {
-				const wb = Math.ceil(w / 8);
-				const band = 64;
-
-				await send(new Uint8Array([0x1b, 0x40]));
-				for (let y0 = 0; y0 < h; y0 += band) {
-					const rows = Math.min(band, h - y0);
-					const buf = new Uint8Array(8 + wb * rows);
-					buf.set([0x1d, 0x76, 0x30, 0x00, wb & 255, wb >> 8, rows & 255, rows >> 8], 0);
-					for (let r = 0; r < rows; r++) {
-						for (let x = 0; x < w; x++) {
-							if (mono[(y0 + r) * w + x]) buf[8 + r * wb + (x >> 3)] |= 0x80 >> (x & 7);
-						}
-					}
-					await send(buf);
-					log("Sent rows " + y0 + " to " + (y0 + rows));
-				}
-				// Feed is given in mm. Blank raster rows advance the paper reliably at 8 dots per mm
-				const pad = Math.round(feed * 8);
-				for (let y = 0; y < pad; y += band) {
-					const rows = Math.min(band, pad - y);
-					const buf = new Uint8Array(8 + wb * rows);
-					buf.set([0x1d, 0x76, 0x30, 0x00, wb & 255, wb >> 8, rows & 255, rows >> 8], 0);
-					await send(buf);
-				}
+			// Feed is given in mm. Blank raster rows advance the paper reliably at 8 dots per mm
+			const pad = Math.round(feed * 8);
+			for (let y = 0; y < pad; y += band) {
+				const rows = Math.min(band, pad - y);
+				const buf = new Uint8Array(8 + wb * rows);
+				buf.set([0x1D, 0x76, 0x30, 0x00, wb & 255, wb >> 8, rows & 255, rows >> 8], 0);
+				await send(buf);
 			}
+		}
 
-			async function printImage() {
-				const feed = Math.min(60, Math.max(0, parseInt($("feed").value, 10) || 0));
-				await printMono(mono, $("preview").width, $("preview").height, feed);
-			}
+		async function printImage() {
+			const feed = Math.min(60, Math.max(0, parseInt($('feed').value, 10) || 0));
+			await printMono(mono, $('preview').width, $('preview').height, feed);
+		}
 
-			// Render text into a one-bit bitmap so it prints through the same path as images
-			function textToMono(text) {
-				const w = parseInt($("paper").value, 10);
-				const px = 24 * parseInt($("scale").value, 10);
-				const font = ($("bold").checked ? "bold " : "") + px + "px " + $("font").value;
-				const cv = document.createElement("canvas");
-				let ctx = cv.getContext("2d", { willReadFrequently: true });
-				ctx.font = font;
+		// Render text into a one-bit bitmap so it prints through the same path as images
+		function textToMono(text) {
+			const w = parseInt($('paper').value, 10);
+			const px = Math.round(24 * parseFloat($('scale').value));
+			const font = ($('bold').checked ? 'bold ' : '') + px + 'px ' + $('font').value;
+			const dir = $('dir').value;
+			const al = parseInt($('align').value, 10);
+			const margin = 4;
+			const lh = Math.round(px * 1.3);
+			const src = document.createElement('canvas');
+			let ctx = src.getContext('2d', { willReadFrequently: true });
+			ctx.font = font;
 
-				// Word wrap, breaking over-long words by character
-				const margin = 4;
+			// Horizontal text wraps to the paper width. Rotated text only breaks on new lines
+			const lines = [];
+			if (dir === 'h') {
 				const maxW = w - margin * 2;
-				const lines = [];
-				const pushLong = (word) => {
-					let cur = "";
+				const pushLong = word => {
+					let cur = '';
 					for (const ch of word) {
-						if (ctx.measureText(cur + ch).width > maxW && cur) {
-							lines.push(cur);
-							cur = ch;
-						} else cur += ch;
+						if (ctx.measureText(cur + ch).width > maxW && cur) { lines.push(cur); cur = ch; }
+						else cur += ch;
 					}
 					return cur;
 				};
-				for (const para of text.replace(/\r/g, "").split("\n")) {
-					if (para === "") {
-						lines.push("");
-						continue;
-					}
-					let cur = "";
-					for (const word of para.split(" ")) {
-						const trial = cur ? cur + " " + word : word;
+				for (const para of text.replace(/\r/g, '').split('\n')) {
+					if (para === '') { lines.push(''); continue; }
+					let cur = '';
+					for (const word of para.split(' ')) {
+						const trial = cur ? cur + ' ' + word : word;
 						if (ctx.measureText(trial).width <= maxW) cur = trial;
 						else {
 							if (cur) lines.push(cur);
@@ -739,111 +625,132 @@ ABCDEFGHIJKLMNOPQRSTUVWXYZ</textarea
 					}
 					lines.push(cur);
 				}
+				src.width = w;
+			} else {
+				text.replace(/\r/g, '').split('\n').forEach(l => lines.push(l));
+				const longest = Math.max(1, ...lines.map(l => ctx.measureText(l).width));
+				src.width = Math.ceil(longest) + margin * 2;
+			}
+			src.height = Math.max(1, lines.length * lh + 8);
 
-				const lh = Math.round(px * 1.3);
-				const h = Math.max(1, lines.length * lh + 8);
-				cv.width = w;
-				cv.height = h;
-				ctx = cv.getContext("2d", { willReadFrequently: true });
-				ctx.fillStyle = "#FFFFFF";
-				ctx.fillRect(0, 0, w, h);
-				ctx.fillStyle = "#000000";
-				ctx.font = font;
-				ctx.textBaseline = "top";
-				const al = parseInt($("align").value, 10);
-				lines.forEach((ln, i) => {
+			ctx = src.getContext('2d', { willReadFrequently: true });
+			ctx.fillStyle = '#FFFFFF';
+			ctx.fillRect(0, 0, src.width, src.height);
+			ctx.fillStyle = '#000000';
+			ctx.font = font;
+			ctx.textBaseline = 'top';
+			lines.forEach((ln, i) => {
+				let x = margin;
+				if (dir === 'h') {
 					const tw = ctx.measureText(ln).width;
-					const x = al === 1 ? (w - tw) / 2 : al === 2 ? w - margin - tw : margin;
-					ctx.fillText(ln, x, 4 + i * lh);
-				});
-
-				const d = ctx.getImageData(0, 0, w, h).data;
-				const m = new Uint8Array(w * h);
-				for (let i = 0; i < w * h; i++) m[i] = d[i * 4] < 140 ? 1 : 0;
-				return { m, w, h };
-			}
-
-			async function printText(text) {
-				if ($("native").checked) return printTextNative(text);
-				const r = textToMono(text);
-				const feed = Math.min(60, Math.max(0, parseInt($("feed").value, 10) || 0));
-				log("Rendering text as " + r.w + " by " + r.h + " dots");
-				await printMono(r.m, r.w, r.h, feed);
-			}
-
-			// Persist transfer settings as a light convenience
-			function saveSettings() {
-				try {
-					localStorage.setItem(
-						"tpt",
-						JSON.stringify({
-							size: $("chunkSize").value,
-							delay: $("chunkDelay").value,
-							mode: $("writeMode").value,
-						}),
-					);
-				} catch (e) {}
-			}
-			function loadSettings() {
-				try {
-					const s = JSON.parse(localStorage.getItem("tpt") || "null");
-					if (!s) return;
-					$("chunkSize").value = s.size;
-					$("chunkDelay").value = s.delay;
-					$("writeMode").value = s.mode;
-				} catch (e) {}
-			}
-
-			// Wire up controls
-			$("btnConnect").addEventListener("click", connect);
-			$("btnDisconnect").addEventListener("click", disconnect);
-			$("btnForget").addEventListener("click", async () => {
-				disconnect();
-				if (device && device.forget) {
-					try {
-						await device.forget();
-					} catch (e) {}
+					x = al === 1 ? (w - tw) / 2 : al === 2 ? w - margin - tw : margin;
 				}
-				device = null;
-				$("btnConnect").textContent = "Connect";
-				connect();
-			});
-			$("charSel").addEventListener("change", (e) => {
-				target = writables[parseInt(e.target.value, 10)].chr;
-				log("Using " + target.uuid);
-			});
-			$("btnText").addEventListener("click", () => guarded(() => printText($("txt").value)));
-			$("btnTest").addEventListener("click", () => guarded(() => printText("Test line OK")));
-			$("btnImage").addEventListener("click", () => guarded(printImage));
-			$("file").addEventListener("change", (e) => {
-				if (e.target.files[0]) loadImage(e.target.files[0]);
-			});
-			["paper", "dither", "thr"].forEach((id) => $(id).addEventListener("input", render));
-			["chunkSize", "chunkDelay", "writeMode"].forEach((id) => $(id).addEventListener("change", saveSettings));
-			$("btnClear").addEventListener("click", () => {
-				$("log").textContent = "";
-			});
-			$("btnCopy").addEventListener("click", () => {
-				navigator.clipboard.writeText($("log").textContent).then(() => log("Log copied"));
+				ctx.fillText(ln, x, 4 + i * lh);
 			});
 
-			// Pick up a printer the browser has remembered from an earlier visit
-			async function restoreDevice() {
-				if (!navigator.bluetooth || !navigator.bluetooth.getDevices) return;
-				try {
-					const list = await navigator.bluetooth.getDevices();
-					if (!list.length) return;
-					device = list.find((d) => /YHK/i.test(d.name || "")) || list[0];
-					device.addEventListener("gattserverdisconnected", onDisconnected);
-					$("btnConnect").textContent = "Reconnect";
-					log("Remembered printer found: " + (device.name || "unnamed") + ". Click Reconnect.");
-				} catch (e) {}
+			// Rotated text is turned onto a paper-width canvas. Alignment then places the block across the paper
+			let fin = src;
+			if (dir !== 'h') {
+				const bw = src.height;
+				const len = src.width;
+				if (bw > w) log('The rotated text block is ' + bw + ' dots wide and the paper holds ' + w + '. Extra lines will be cut off.');
+				fin = document.createElement('canvas');
+				fin.width = w;
+				fin.height = len;
+				const octx = fin.getContext('2d', { willReadFrequently: true });
+				octx.fillStyle = '#FFFFFF';
+				octx.fillRect(0, 0, w, len);
+				octx.imageSmoothingEnabled = false;
+				if (dir === 'cw') {
+					const tx = al === 0 ? bw : al === 1 ? (w + bw) / 2 : w;
+					octx.translate(Math.round(tx), 0);
+					octx.rotate(Math.PI / 2);
+				} else {
+					const tx = al === 0 ? 0 : al === 1 ? (w - bw) / 2 : w - bw;
+					octx.translate(Math.round(tx), len);
+					octx.rotate(-Math.PI / 2);
+				}
+				octx.drawImage(src, 0, 0);
 			}
 
-			loadSettings();
-			restoreDevice();
-			if (!navigator.bluetooth) log("Web Bluetooth is not available here. Open this file in Microsoft Edge or Google Chrome.");
-			else log("Ready. Click Connect and choose YHK-6707.");
-		</script>
-	</body>
+			const fw = fin.width;
+			const fh = fin.height;
+			const d = fin.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, fw, fh).data;
+			const m = new Uint8Array(fw * fh);
+			for (let i = 0; i < fw * fh; i++) m[i] = d[i * 4] < 140 ? 1 : 0;
+			return { m, w: fw, h: fh };
+		}
+
+		async function printText(text) {
+			const rotated = $('dir').value !== 'h';
+			if ($('native').checked && !rotated) return printTextNative(text);
+			if ($('native').checked) log('Rotation needs bitmap text, so the built-in text mode was skipped');
+			const r = textToMono(text);
+			const feed = Math.min(60, Math.max(0, parseInt($('feed').value, 10) || 0));
+			log('Rendering text as ' + r.w + ' by ' + r.h + ' dots');
+			await printMono(r.m, r.w, r.h, feed);
+		}
+
+		// Persist transfer settings as a light convenience
+		function saveSettings() {
+			try {
+				localStorage.setItem('tpt', JSON.stringify({
+					size: $('chunkSize').value, delay: $('chunkDelay').value, mode: $('writeMode').value
+				}));
+			} catch (e) {}
+		}
+		function loadSettings() {
+			try {
+				const s = JSON.parse(localStorage.getItem('tpt') || 'null');
+				if (!s) return;
+				$('chunkSize').value = s.size;
+				$('chunkDelay').value = s.delay;
+				$('writeMode').value = s.mode;
+			} catch (e) {}
+		}
+
+		// Wire up controls
+		$('btnConnect').addEventListener('click', connect);
+		$('btnDisconnect').addEventListener('click', disconnect);
+		$('btnForget').addEventListener('click', async () => {
+			disconnect();
+			if (device && device.forget) { try { await device.forget(); } catch (e) {} }
+			device = null;
+			$('btnConnect').textContent = 'Connect';
+			connect();
+		});
+		$('charSel').addEventListener('change', e => {
+			target = writables[parseInt(e.target.value, 10)].chr;
+			log('Using ' + target.uuid);
+		});
+		$('btnText').addEventListener('click', () => guarded(() => printText($('txt').value)));
+		$('btnTest').addEventListener('click', () => guarded(() => printText('Test line OK')));
+		$('btnImage').addEventListener('click', () => guarded(printImage));
+		$('file').addEventListener('change', e => { if (e.target.files[0]) loadImage(e.target.files[0]); });
+		['paper', 'dither', 'thr'].forEach(id => $(id).addEventListener('input', render));
+		['chunkSize', 'chunkDelay', 'writeMode'].forEach(id => $(id).addEventListener('change', saveSettings));
+		$('btnClear').addEventListener('click', () => { $('log').textContent = ''; });
+		$('btnCopy').addEventListener('click', () => {
+			navigator.clipboard.writeText($('log').textContent).then(() => log('Log copied'));
+		});
+
+		// Pick up a printer the browser has remembered from an earlier visit
+		async function restoreDevice() {
+			if (!navigator.bluetooth || !navigator.bluetooth.getDevices) return;
+			try {
+				const list = await navigator.bluetooth.getDevices();
+				if (!list.length) return;
+				device = list.find(d => /YHK/i.test(d.name || '')) || list[0];
+				device.addEventListener('gattserverdisconnected', onDisconnected);
+				$('btnConnect').textContent = 'Reconnect';
+				log('Remembered printer found: ' + (device.name || 'unnamed') + '. Click Reconnect.');
+			} catch (e) {}
+		}
+
+		loadSettings();
+		restoreDevice();
+		if (!navigator.bluetooth) log('Web Bluetooth is not available here. Open this file in Microsoft Edge or Google Chrome.');
+		else log('Ready. Click Connect and choose YHK-6707.');
+	</script>
+</body>
 </html>
